@@ -7,6 +7,7 @@ import {
 import { FiHome, FiTrendingUp, FiCompass, FiStar, FiSettings, FiMenu, FiBell, FiChevronDown, } from 'react-icons/fi'
 import Link from 'next/link'
 import { IconType } from 'react-icons'
+import Image from 'next/image'
 
 
 const DefaultIcon = FiHome; // This will be your default icon if no icon is provided
@@ -51,7 +52,12 @@ const SidebarContent = ({ onClose, ...rest }: SidebarProps) => {
             {...rest}>
             <Flex h="20" alignItems="center" mx="8" justifyContent="space-between">
                 <Text fontSize="2xl" fontFamily="monospace" fontWeight="bold" as="a" href='/homepage' >
-                    Logo
+                    <Image
+                        src="/imgs/Logo.png"
+                        alt="Logo"
+                        width={120}
+                        height={40}
+                    />
                 </Text>
                 <CloseButton display={{ base: 'flex', md: 'none' }} onClick={onClose} />
             </Flex>
@@ -126,7 +132,12 @@ const MobileNav = ({ onOpen, ...rest }: MobileProps) => {
                 fontSize="2xl"
                 fontFamily="monospace"
                 fontWeight="bold">
-                Logo
+                <Image
+                    src="/imgs/Logo.png"
+                    alt="Logo"
+                    width={120}
+                    height={40}
+                />
             </Text>
 
             <HStack spacing={{ base: '0', md: '6' }}>

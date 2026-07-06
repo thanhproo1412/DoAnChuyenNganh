@@ -1,61 +1,117 @@
 "use client";
 
-import React from "react";
-import { Card } from "antd";
-import { Table, DatePicker, Button } from "antd";
-import { Bar } from "react-chartjs-2";
+import { useEffect, useState } from "react";
+import { Card, Table, DatePicker, Button, message } from "antd";
+import dynamic from "next/dynamic";
 import "chart.js/auto";
 
+const Bar = dynamic(
+  () => import("react-chartjs-2").then((mod) => mod.Bar),
+  {
+    ssr: false,
+  }
+);
+
+interface TonKhoRow {
+  key: string;
+  maSP: string;
+  tenSP: string;
+  soLuong: number;
+  dvt?: string;
+}
+
 export default function TonKhoBaoCaoPage() {
+  const [data, setData] = useState<TonKhoRow[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  async function fetchData() {
+    try {
+      setLoading(true);
+
+      const res = await fetch("/api/tonkho");
+
+      if (!res.ok) {
+        throw new Error("Không thể tải dữ liệu.");
+      }
+
+      const json = await res.json();
+
+      setData(
+        json.map((item: any) => ({
+          key: item.maSP,
+          maSP: item.maSP,
+          tenSP: item.tenSP,
+          soLuong: item.soLuong,
+          dvt: item.dvt,
+        }))
+      );
+    } catch (e: any) {
+      message.error(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
   const columns = [
     {
       title: "Mã sản phẩm",
       dataIndex: "maSP",
-      key: "maSP",
     },
     {
       title: "Tên sản phẩm",
       dataIndex: "tenSP",
-      key: "tenSP",
+    },
+    {
+      title: "Đơn vị tính",
+      dataIndex: "dvt",
     },
     {
       title: "Số lượng tồn",
       dataIndex: "soLuong",
-      key: "soLuong",
     },
   ];
 
-  const data = [
-    { key: 1, maSP: "SP001", tenSP: "Bút bi", soLuong: 120 },
-    { key: 2, maSP: "SP002", tenSP: "Sổ tay", soLuong: 85 },
-    { key: 3, maSP: "SP003", tenSP: "Thước kẻ", soLuong: 50 },
-  ];
-
   const chartData = {
-    labels: data.map((item) => item.tenSP),
+    labels: data.map((x) => x.tenSP),
     datasets: [
       {
         label: "Tồn kho",
-        data: data.map((item) => item.soLuong),
-        backgroundColor: "#1890ff",
+        data: data.map((x) => x.soLuong),
+        backgroundColor: "#1677ff",
       },
     ],
   };
 
   return (
-    <div className="p-6 space-y-6">
-      <h1 className="text-3xl font-bold mb-4">Báo cáo tồn kho</h1>
+    <div className="p-6">
+      <h1>Báo cáo tồn kho</h1>
 
-      <Card className="shadow-md p-4">
-        <div className="flex gap-4 mb-4">
-          <DatePicker picker="month" placeholder="Chọn tháng" />
-          <Button type="primary">Lọc</Button>
+      <Card style={{ marginBottom: 20 }}>
+        <div style={{ display: "flex", gap: 12, marginBottom: 16 }}>
+          <DatePicker picker="month" />
+
+          <Button
+            type="primary"
+            loading={loading}
+            onClick={fetchData}
+          >
+            Lọc
+          </Button>
         </div>
-        <Table columns={columns} dataSource={data} pagination={false} />
+
+        <Table
+          rowKey="key"
+          columns={columns}
+          dataSource={data}
+          loading={loading}
+        />
       </Card>
 
-      <Card className="shadow-md p-4">
-        <h2 className="text-xl font-semibold mb-4">Biểu đồ tồn kho</h2>
+      <Card>
         <Bar data={chartData} />
       </Card>
     </div>

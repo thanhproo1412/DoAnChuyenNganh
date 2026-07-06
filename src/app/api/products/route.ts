@@ -1,14 +1,6 @@
 // app/api/products/route.ts
 import { NextRequest, NextResponse } from 'next/server'
-import sql from 'mssql'
-
-const config = {
-  user: process.env.DB_USER as string,
-  password: process.env.DB_PASSWORD as string,
-  server: process.env.DB_SERVER as string,
-  database: process.env.DB_NAME as string,
-  options: { encrypt: true, trustServerCertificate: true },
-}
+import { getConnection } from '@/lib/db'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -19,10 +11,8 @@ export async function GET(req: NextRequest) {
   const maxPrice = parseInt(searchParams.get('maxPrice') || '1000000000')
   const skip = (page - 1) * limit
 
-  let pool: sql.ConnectionPool | undefined
-
   try {
-    pool = await sql.connect(config)
+    const pool = await getConnection()
 
     let query = `
       SELECT TOP (@limit) *
@@ -41,20 +31,19 @@ export async function GET(req: NextRequest) {
       ORDER BY mahang
     `
 
+    // Bỏ sql.Int, sql.NVarChar — để mssql tự suy luận kiểu từ giá trị JS
     const request = pool.request()
-      .input('limit', sql.Int, limit)
-      .input('skip', sql.Int, skip)
-      .input('minPrice', sql.Int, minPrice)
-      .input('maxPrice', sql.Int, maxPrice)
+      .input('limit', limit)
+      .input('skip', skip)
+      .input('minPrice', minPrice)
+      .input('maxPrice', maxPrice)
 
-    if (malh) request.input('malh', sql.NVarChar, malh)
+    if (malh) request.input('malh', malh)
 
     const result = await request.query(query)
     return NextResponse.json({ success: true, products: result.recordset })
-  } catch (err) {
-    console.error(err)
-    return NextResponse.json({ success: false, error: 'Server error' }, { status: 500 })
-  } finally {
-    if (pool) await pool.close()
+  } catch (err: any) {
+    console.error('GET /api/products error:', err)
+    return NextResponse.json({ success: false, error: err.message }, { status: 500 })
   }
 }

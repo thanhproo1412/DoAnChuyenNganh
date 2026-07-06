@@ -299,8 +299,6 @@ const NAV_ITEMS: NavItem[] = [
     href: '/don-hang',
     children: [
       { label: 'Phiếu xuất', href: '/don-hang/phieu-xuat' },
-      { label: 'Chi tiết xuất', href: '/don-hang/chi-tiet-xuat' },
-      { label: 'Hóa đơn', href: '/don-hang/hoa-don' },
       // { label: 'Tạo phiếu xuất mới', href: '/don-hang/tao' },
     ],
   },

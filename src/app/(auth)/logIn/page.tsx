@@ -1,31 +1,71 @@
 'use client';
 
-import { Button, Checkbox, Flex, Text, FormControl, FormLabel, Heading, Input, Stack, Image, Alert, AlertIcon, } from '@chakra-ui/react';
+import { Button, Checkbox, Flex, Text, FormControl, FormLabel, FormErrorMessage, Heading, Input, Stack, Image, Alert, AlertIcon, } from '@chakra-ui/react';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation'; // thêm
+import { useRouter } from 'next/navigation';
 import useRedirectIfLoggedIn from '@/hooks/useRedirectIfLoggedIn';
 
 export default function SplitScreen() {
 
-    // Hook để tự động redirect nếu đã đăng nhập
     useRedirectIfLoggedIn();
 
-    const router = useRouter(); // khởi tạo router
+    const router = useRouter();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
+    // Lỗi validate riêng cho từng ô
+    const [emailError, setEmailError] = useState('');
+    const [passwordError, setPasswordError] = useState('');
+
+    const validateForm = () => {
+        let isValid = true;
+        setEmailError('');
+        setPasswordError('');
+
+        const emailTrimmed = email.trim();
+        const passwordTrimmed = password.trim();
+
+        if (!emailTrimmed) {
+            setEmailError('Vui lòng nhập email hoặc tài khoản');
+            isValid = false;
+        } else if (emailTrimmed.includes('@')) {
+            // Nếu người dùng nhập dạng email thì kiểm tra định dạng cơ bản
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(emailTrimmed)) {
+                setEmailError('Email không đúng định dạng');
+                isValid = false;
+            }
+        }
+        // Nếu không chứa "@" thì coi là tài khoản thường (username), không ép định dạng email
+
+        if (!passwordTrimmed) {
+            setPasswordError('Vui lòng nhập mật khẩu');
+            isValid = false;
+        } else if (passwordTrimmed.length < 3) {
+            setPasswordError('Mật khẩu quá ngắn');
+            isValid = false;
+        }
+
+        return isValid;
+    };
+
     const handleSubmit = async (event: React.FormEvent) => {
         event.preventDefault();
         setError('');
+
+        if (!validateForm()) {
+            return; // Không gọi API nếu validate thất bại
+        }
+
         setLoading(true);
 
         try {
             const response = await fetch('/api/auth/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password })
+                body: JSON.stringify({ email: email.trim(), password: password.trim() })
             });
 
             const data = await response.json();
@@ -59,22 +99,30 @@ export default function SplitScreen() {
                             {error}
                         </Alert>
                     )}
-                    <form onSubmit={handleSubmit}>
-                        <FormControl id="email" isRequired>
+                    <form onSubmit={handleSubmit} noValidate>
+                        <FormControl id="email" isRequired isInvalid={!!emailError}>
                             <FormLabel>Email</FormLabel>
                             <Input
                                 type="text"
                                 value={email}
-                                onChange={(e) => setEmail(e.target.value)}
+                                onChange={(e) => {
+                                    setEmail(e.target.value);
+                                    if (emailError) setEmailError('');
+                                }}
                             />
+                            <FormErrorMessage>{emailError}</FormErrorMessage>
                         </FormControl>
-                        <FormControl id="password" isRequired mt={4}>
+                        <FormControl id="password" isRequired isInvalid={!!passwordError} mt={4}>
                             <FormLabel>Mật khẩu</FormLabel>
                             <Input
                                 type="password"
                                 value={password}
-                                onChange={(e) => setPassword(e.target.value)}
+                                onChange={(e) => {
+                                    setPassword(e.target.value);
+                                    if (passwordError) setPasswordError('');
+                                }}
                             />
+                            <FormErrorMessage>{passwordError}</FormErrorMessage>
                         </FormControl>
                         <Stack spacing={6} mt={4}>
                             <Stack

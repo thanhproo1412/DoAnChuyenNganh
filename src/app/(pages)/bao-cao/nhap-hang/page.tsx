@@ -1,67 +1,147 @@
 "use client";
 
-import React, { useState } from "react";
-import { Table, DatePicker, Select, Card, Typography, Button, Space } from "antd";
-import { DownloadOutlined, ReloadOutlined } from "@ant-design/icons";
-import { Line } from "@ant-design/charts";
+import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import {
+  Table,
+  DatePicker,
+  Select,
+  Card,
+  Typography,
+  Button,
+  Space,
+} from "antd";
+import {
+  DownloadOutlined,
+  ReloadOutlined,
+} from "@ant-design/icons";
+
+const Line = dynamic(
+  () => import("@ant-design/charts").then((m) => m.Line),
+  {
+    ssr: false,
+  }
+);
 
 const { RangePicker } = DatePicker;
 const { Title } = Typography;
 
+interface ImportReport {
+  key: number;
+  date: string;
+  supplier: string;
+  quantity: number;
+}
+
 export default function BaoCaoNhapHang() {
-  const [data, setData] = useState([
-    { key: 1, date: "2025-08-01", supplier: "Nhà cung cấp A", quantity: 120 },
-    { key: 2, date: "2025-08-02", supplier: "Nhà cung cấp B", quantity: 80 },
-    { key: 3, date: "2025-08-03", supplier: "Nhà cung cấp A", quantity: 200 },
-  ]);
+  const [mounted, setMounted] = useState(false);
 
-  const columns = [
-    { title: "Ngày nhập", dataIndex: "date", key: "date" },
-    { title: "Nhà cung cấp", dataIndex: "supplier", key: "supplier" },
-    { title: "Số lượng", dataIndex: "quantity", key: "quantity" },
-  ];
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-  const chartConfig = {
-    data,
-    xField: "date",
-    yField: "quantity",
-    smooth: true,
-    point: { size: 5, shape: "circle" },
-    color: "#1677ff",
-  };
+  const data: ImportReport[] = useMemo(
+    () => [
+      {
+        key: 1,
+        date: "2025-08-01",
+        supplier: "Nhà cung cấp A",
+        quantity: 120,
+      },
+      {
+        key: 2,
+        date: "2025-08-02",
+        supplier: "Nhà cung cấp B",
+        quantity: 80,
+      },
+      {
+        key: 3,
+        date: "2025-08-03",
+        supplier: "Nhà cung cấp A",
+        quantity: 200,
+      },
+    ],
+    []
+  );
+
+  const columns = useMemo(
+    () => [
+      {
+        title: "Ngày nhập",
+        dataIndex: "date",
+      },
+      {
+        title: "Nhà cung cấp",
+        dataIndex: "supplier",
+      },
+      {
+        title: "Số lượng",
+        dataIndex: "quantity",
+      },
+    ],
+    []
+  );
+
+  const config = useMemo(
+    () => ({
+      data,
+      xField: "date",
+      yField: "quantity",
+      smooth: true,
+      point: {
+        size: 4,
+      },
+    }),
+    [data]
+  );
 
   return (
-    <div className="p-6 space-y-6">
-      <Title level={3}>Báo Cáo Nhập Hàng</Title>
+    <div style={{ padding: 24 }}>
+      <Title level={3}>Báo cáo nhập hàng</Title>
 
-      <Card className="shadow-md rounded-2xl">
-        <Space wrap className="mb-4">
+      <Card style={{ marginBottom: 20 }}>
+        <Space wrap style={{ marginBottom: 16 }}>
           <RangePicker />
+
           <Select
-            placeholder="Chọn nhà cung cấp"
-            style={{ width: 200 }}
+            placeholder="Nhà cung cấp"
+            style={{ width: 220 }}
             options={[
-              { label: "Nhà cung cấp A", value: "A" },
-              { label: "Nhà cung cấp B", value: "B" },
+              {
+                label: "Nhà cung cấp A",
+                value: "A",
+              },
+              {
+                label: "Nhà cung cấp B",
+                value: "B",
+              },
             ]}
           />
-          <Button icon={<ReloadOutlined />}>Lọc</Button>
-          <Button type="primary" icon={<DownloadOutlined />}>
+
+          <Button icon={<ReloadOutlined />}>
+            Lọc
+          </Button>
+
+          <Button
+            type="primary"
+            icon={<DownloadOutlined />}
+          >
             Xuất báo cáo
           </Button>
         </Space>
 
         <Table
+          rowKey="key"
           columns={columns}
           dataSource={data}
-          pagination={{ pageSize: 5 }}
           bordered
         />
       </Card>
 
-      <Card className="shadow-md rounded-2xl">
-        <Title level={4}>Biểu đồ số lượng nhập</Title>
-        <Line {...chartConfig} />
+      <Card>
+        <Title level={4}>Biểu đồ</Title>
+
+        {mounted && <Line {...config} />}
       </Card>
     </div>
   );
